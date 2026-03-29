@@ -89,10 +89,3 @@ BadmintonScoreboardiOS
 
 1. 原始工程文件夹 [BadmintonScoreboardiOS](/Users/zhanghuaijun/Desktop/BadmintonScoreboardiOS)
 2. 压缩备份 [羽毛球比赛计分器 app.zip](/Users/zhanghuaijun/Desktop/羽毛球比赛计分器%20app.zip)
-
-## 后续可扩展方向
-
-- 增加更多比赛模板
-- 增加更丰富的统计与排行维度
-- 增加更完整的启动页与品牌化图标资源
-- 增加数据导出格式选项
