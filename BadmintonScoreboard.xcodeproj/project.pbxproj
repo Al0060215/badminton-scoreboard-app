@@ -1,0 +1,306 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A00100010000000000000001 /* BadmintonScoreboardApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00200010000000000000001 /* BadmintonScoreboardApp.swift */; };
+		A00100010000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00200010000000000000002 /* ContentView.swift */; };
+		A00100010000000000000003 /* WebViewStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00200010000000000000003 /* WebViewStore.swift */; };
+		A00100010000000000000004 /* ScoreboardWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00200010000000000000004 /* ScoreboardWebView.swift */; };
+		A00100010000000000000005 /* 羽毛球比赛记分器-电脑版.html in Resources */ = {isa = PBXBuildFile; fileRef = A00200010000000000000006 /* 羽毛球比赛记分器-电脑版.html */; };
+		A00100010000000000000006 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A00200010000000000000008 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A00200010000000000000001 /* BadmintonScoreboardApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BadmintonScoreboardApp.swift; sourceTree = "<group>"; };
+		A00200010000000000000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A00200010000000000000003 /* WebViewStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebViewStore.swift; sourceTree = "<group>"; };
+		A00200010000000000000004 /* ScoreboardWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreboardWebView.swift; sourceTree = "<group>"; };
+		A00200010000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A00200010000000000000006 /* 羽毛球比赛记分器-电脑版.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = "羽毛球比赛记分器-电脑版.html"; path = "../羽毛球比赛记分器-电脑版.html"; sourceTree = "<group>"; };
+		A00200010000000000000007 /* BadmintonScoreboard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BadmintonScoreboard.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00200010000000000000008 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A00300010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A00400010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				A00400010000000000000002 /* BadmintonScoreboard */,
+				A00400010000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A00400010000000000000002 /* BadmintonScoreboard */ = {
+			isa = PBXGroup;
+			children = (
+				A00400010000000000000004 /* App */,
+				A00400010000000000000005 /* Web */,
+				A00400010000000000000007 /* Resources */,
+				A00400010000000000000006 /*  */,
+				A00200010000000000000006 /* 羽毛球比赛记分器-电脑版.html */,
+			);
+			path = BadmintonScoreboard;
+			sourceTree = "<group>";
+		};
+		A00400010000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A00200010000000000000007 /* BadmintonScoreboard.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A00400010000000000000004 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				A00200010000000000000001 /* BadmintonScoreboardApp.swift */,
+				A00200010000000000000002 /* ContentView.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		A00400010000000000000005 /* Web */ = {
+			isa = PBXGroup;
+			children = (
+				A00200010000000000000003 /* WebViewStore.swift */,
+				A00200010000000000000004 /* ScoreboardWebView.swift */,
+			);
+			path = Web;
+			sourceTree = "<group>";
+		};
+		A00400010000000000000006 /*  */ = {
+			isa = PBXGroup;
+			children = (
+				A00200010000000000000005 /* Info.plist */,
+			);
+			name = "";
+			sourceTree = "<group>";
+		};
+		A00400010000000000000007 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				A00200010000000000000008 /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A00500010000000000000001 /* BadmintonScoreboard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A00800010000000000000001 /* Build configuration list for PBXNativeTarget "BadmintonScoreboard" */;
+			buildPhases = (
+				A00600010000000000000001 /* Sources */,
+				A00300010000000000000001 /* Frameworks */,
+				A00700010000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BadmintonScoreboard;
+			productName = BadmintonScoreboard;
+			productReference = A00200010000000000000007 /* BadmintonScoreboard.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A00900010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					A00500010000000000000001 = {
+						CreatedOnToolsVersion = 26.3;
+					};
+				};
+			};
+			buildConfigurationList = A00800010000000000000002 /* Build configuration list for PBXProject "BadmintonScoreboard" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A00400010000000000000001;
+			productRefGroup = A00400010000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A00500010000000000000001 /* BadmintonScoreboard */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A00700010000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A00100010000000000000006 /* Assets.xcassets in Resources */,
+				A00100010000000000000005 /* 羽毛球比赛记分器-电脑版.html in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A00600010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A00100010000000000000001 /* BadmintonScoreboardApp.swift in Sources */,
+				A00100010000000000000002 /* ContentView.swift in Sources */,
+				A00100010000000000000003 /* WebViewStore.swift in Sources */,
+				A00100010000000000000004 /* ScoreboardWebView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A00A00010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A00A00010000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		A00A00010000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = QZ7X3RQ283;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BadmintonScoreboard/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "羽毛球比赛记分器";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.zhanghuaijun.badmintonscoreboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A00A00010000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = QZ7X3RQ283;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BadmintonScoreboard/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "羽毛球比赛记分器";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.zhanghuaijun.badmintonscoreboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A00800010000000000000001 /* Build configuration list for PBXNativeTarget "BadmintonScoreboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A00A00010000000000000003 /* Debug */,
+				A00A00010000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A00800010000000000000002 /* Build configuration list for PBXProject "BadmintonScoreboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A00A00010000000000000001 /* Debug */,
+				A00A00010000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A00900010000000000000001 /* Project object */;
+}
