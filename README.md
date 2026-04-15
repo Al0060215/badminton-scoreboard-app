@@ -146,13 +146,8 @@
 
 Distributed under the MIT License. See `LICENSE` for more information.
 
-## Contact
-
-如果你在维护这个项目，可以把这里改成你的联系方式或仓库链接。
 
 ## Acknowledgements
 
 - Apple SwiftUI
-- `WKWebView`
-- 西南交大羽毛球比赛场景
-- `shaojintian/Best_README_template`
+
