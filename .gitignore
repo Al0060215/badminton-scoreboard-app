@@ -9,6 +9,7 @@ build/
 DerivedData/
 ModuleCache.noindex/
 *.xcresult
+tmp/
 
 # Swift Package Manager
 .build/

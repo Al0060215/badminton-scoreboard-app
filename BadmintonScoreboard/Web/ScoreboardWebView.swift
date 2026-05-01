@@ -1204,17 +1204,6 @@ private struct PixelCanvas: View {
     }
 }
 
-struct ShareSheet: UIViewControllerRepresentable {
-    let items: [Any]
-
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: nil)
-    }
-
-    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {
-    }
-}
-
 private enum PixelPalette {
     static let ink = Color(red: 0.12, green: 0.11, blue: 0.17)
     static let subInk = Color(red: 0.35, green: 0.34, blue: 0.41)
