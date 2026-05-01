@@ -267,7 +267,7 @@ private struct ScoreEntryView: View {
                         }
 
                         HStack(spacing: 12) {
-                            PixelTextField(title: "我方代码", text: binding(\.viewerCode), placeholder: "2-1")
+                            PixelTextField(title: "我方代码", text: binding(\.viewerCode), placeholder: "2-4")
                             PixelTextField(title: "对手代码", text: binding(\.opponentCode), placeholder: "9-6")
                         }
                     }
@@ -628,7 +628,8 @@ private struct PixelActionButton: View {
                     .font(PixelFont.caption)
                     .foregroundStyle(PixelPalette.subInk)
             }
-            .frame(maxWidth: .infinity, minHeight: 90, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(minHeight: 90)
             .padding(12)
             .background(tint.opacity(0.4))
             .overlay(
@@ -957,23 +958,27 @@ private struct HistoryRecordCard: View {
 private struct ReportMatrixView: View {
     let report: ReportData
     private let rowHeaderWidth: CGFloat = 84
-    private let cellWidth: CGFloat = 128
+    private let cellWidth: CGFloat = 140
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
                     matrixHeaderCell("代码", width: rowHeaderWidth)
-                    ForEach(report.codes, id: \.self) { code in
-                        matrixHeaderCell(code, width: cellWidth)
+                    ForEach(report.columns, id: \.id) { column in
+                        matrixHeaderCell(column.label, width: cellWidth)
                     }
                 }
 
                 ForEach(report.codes, id: \.self) { rowCode in
                     HStack(spacing: 0) {
                         matrixRowHeader(rowCode)
-                        ForEach(report.codes, id: \.self) { colCode in
-                            matrixBodyCell(report.matrixCellText(rowCode: rowCode, colCode: colCode), isDiagonal: rowCode == colCode)
+                        ForEach(report.columns, id: \.id) { column in
+                            let match = report.matchForCell(rowCode: rowCode, column: column)
+                            matrixBodyCell(
+                                match.map { report.cellText(rowCode: rowCode, match: $0) } ?? "",
+                                isDiagonal: column.code == rowCode
+                            )
                         }
                     }
                 }
@@ -1011,14 +1016,32 @@ private struct ReportMatrixView: View {
     }
 
     private func matrixBodyCell(_ title: String, isDiagonal: Bool) -> some View {
-        Text(isDiagonal ? "-" : (title.isEmpty ? " " : title))
-            .font(PixelFont.mini)
+        let lines = title.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        return VStack(spacing: 6) {
+            if isDiagonal {
+                Text("-")
+                    .font(PixelFont.body)
+                    .fontWeight(.bold)
+            } else if let first = lines.first, !first.isEmpty {
+                Text(first)
+                    .font(PixelFont.body)
+                    .fontWeight(.bold)
+                ForEach(Array(lines.dropFirst().enumerated()), id: \.offset) { _, line in
+                    Text(line)
+                        .font(PixelFont.caption)
+                }
+            } else {
+                Text(" ")
+                    .font(PixelFont.body)
+            }
+        }
             .foregroundStyle(PixelPalette.ink)
-            .frame(width: cellWidth, alignment: .topLeading)
-            .frame(minHeight: 84, alignment: .topLeading)
-            .padding(8)
+            .frame(width: cellWidth)
+            .frame(minHeight: 104)
+            .padding(.vertical, 12)
+            .padding(.horizontal, 8)
             .background(isDiagonal ? PixelPalette.panel : Color.white)
-            .multilineTextAlignment(.leading)
+            .multilineTextAlignment(.center)
             .overlay(
                 Rectangle()
                     .stroke(PixelPalette.ink, lineWidth: 2)
@@ -1177,20 +1200,6 @@ private struct PixelCanvas: View {
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
-        .overlay {
-            Canvas { context, size in
-                let step: CGFloat = 18
-                for x in stride(from: 0, through: size.width, by: step) {
-                    for y in stride(from: 0, through: size.height, by: step) {
-                        let rect = CGRect(x: x, y: y, width: 6, height: 6)
-                        context.fill(
-                            Path(rect),
-                            with: .color(((Int(x + y) / 18) % 2 == 0 ? PixelPalette.blue : PixelPalette.yellow).opacity(0.08))
-                        )
-                    }
-                }
-            }
-        }
         .ignoresSafeArea()
     }
 }

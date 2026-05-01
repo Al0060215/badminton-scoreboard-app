@@ -2,6 +2,9 @@ import Foundation
 import SwiftUI
 import UIKit
 
+private let defaultViewerCode = "2-4"
+private let legacyViewerCode = "2-1"
+
 enum AbsenceOption: String, Codable, CaseIterable, Identifiable {
     case none
     case teamA
@@ -57,7 +60,7 @@ struct PlayerSnapshot: Codable, Hashable {
 struct CurrentMatchInput: Codable {
     var viewerName: String = ""
     var viewerStudentId: String = ""
-    var viewerCode: String = "2-1"
+    var viewerCode: String = defaultViewerCode
     var opponentCode: String = ""
     var pointTarget: Int = 21
     var absence: AbsenceOption = .none
@@ -80,8 +83,8 @@ struct CurrentMatchInput: Codable {
         let decodedTeamA = try container.decodeIfPresent(String.self, forKey: .teamA)
         let decodedMemberACode = try container.decodeIfPresent(String.self, forKey: .memberACode)
         viewerCode = sanitizeTeamCode(
-            decodedViewerCode ?? decodedTeamA ?? decodedMemberACode ?? "2-1",
-            fallback: "2-1"
+            migrateViewerCode(decodedViewerCode ?? decodedTeamA ?? decodedMemberACode ?? defaultViewerCode),
+            fallback: defaultViewerCode
         )
 
         let decodedTeamB = try container.decodeIfPresent(String.self, forKey: .teamB)
@@ -110,7 +113,7 @@ struct CurrentMatchInput: Codable {
     }
 
     var sanitizedViewerCode: String {
-        sanitizeTeamCode(viewerCode, fallback: "2-1")
+        sanitizeTeamCode(viewerCode, fallback: defaultViewerCode)
     }
 
     var sanitizedOpponentCode: String {
@@ -171,7 +174,7 @@ struct MatchRecord: Identifiable, Codable, Hashable {
     ) {
         self.id = id
         self.timestamp = timestamp
-        self.teamA = sanitizeTeamCode(teamA, fallback: "2-1")
+        self.teamA = sanitizeTeamCode(migrateViewerCode(teamA), fallback: defaultViewerCode)
         self.teamB = sanitizeTeamCode(teamB, fallback: "9-6")
         self.memberA = memberA
         self.memberB = memberB
@@ -194,8 +197,8 @@ struct MatchRecord: Identifiable, Codable, Hashable {
         let decodedTeamA = try container.decodeIfPresent(String.self, forKey: .teamA)
         let decodedMemberACode = try container.decodeIfPresent(String.self, forKey: .memberACode)
         teamA = sanitizeTeamCode(
-            decodedTeamA ?? decodedMemberACode ?? "2-1",
-            fallback: "2-1"
+            migrateViewerCode(decodedTeamA ?? decodedMemberACode ?? defaultViewerCode),
+            fallback: defaultViewerCode
         )
 
         let decodedTeamB = try container.decodeIfPresent(String.self, forKey: .teamB)
@@ -306,12 +309,64 @@ struct ReportData {
     var title: String
     var viewer: PlayerSnapshot
     var codes: [String]
+    var columns: [ReportColumn]
     var matches: [MatchRecord]
     var totalPoints: Int
     var matchesCount: Int
     var opponentsCount: Int
 
-    func matchesBetween(_ left: String, _ right: String) -> [MatchRecord] {
+    func cellText(rowCode: String, match: MatchRecord) -> String {
+        let rowIsA = rowCode == match.teamA
+        let rowWins = rowIsA ? match.winsA : match.winsB
+        let colWins = rowIsA ? match.winsB : match.winsA
+        let setLines = match.sets.map { rowIsA ? "\($0.a):\($0.b)" : "\($0.b):\($0.a)" }
+        let resultLine = match.absence != .none
+            ? "缺席判定"
+            : "\(rowWins):\(colWins)"
+        let detailLines: [String]
+        if match.absence != .none {
+            let winnerCode = match.winner == .a ? match.teamA : match.teamB
+            detailLines = ["\(winnerCode)胜"]
+        } else {
+            detailLines = setLines
+        }
+        return ([resultLine] + detailLines).joined(separator: "\n")
+    }
+
+    func cellHTML(rowCode: String, match: MatchRecord) -> String {
+        let text = cellText(rowCode: rowCode, match: match)
+        guard !text.isEmpty else { return "" }
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        guard let first = lines.first else { return "" }
+
+        let scoreLine = escapeHTML(first)
+        let rest = lines.dropFirst().map { "<div class='sub-score'>\(escapeHTML($0))</div>" }.joined()
+
+        return """
+        <div class='match-block'>
+          <div class='main-score'>\(scoreLine)</div>
+          \(rest)
+        </div>
+        """
+    }
+
+    func matchForCell(rowCode: String, column: ReportColumn) -> MatchRecord? {
+        let selfCode = viewer.code
+        guard rowCode != column.code else {
+            return nil
+        }
+
+        let isViewerRow = rowCode == selfCode
+        let isViewerColumn = column.code == selfCode
+        guard isViewerRow || isViewerColumn else { return nil }
+
+        let opponent = isViewerRow ? column.code : rowCode
+        let pair = matchesBetween(selfCode, opponent)
+        let index = column.round - 1
+        return pair.indices.contains(index) ? pair[index] : nil
+    }
+
+    private func matchesBetween(_ left: String, _ right: String) -> [MatchRecord] {
         matches
             .filter {
                 ($0.teamA == left && $0.teamB == right) || ($0.teamA == right && $0.teamB == left)
@@ -323,40 +378,13 @@ struct ReportData {
                 return lhs.timestamp < rhs.timestamp
             }
     }
+}
 
-    func matrixCellText(rowCode: String, colCode: String) -> String {
-        let pair = matchesBetween(rowCode, colCode)
-        if pair.isEmpty {
-            return ""
-        }
-
-        let withDate = pair.count > 1
-        return pair
-            .map { formatMatch($0, rowCode: rowCode, withDate: withDate) }
-            .filter { !$0.isEmpty }
-            .joined(separator: "\n")
-    }
-
-    private func formatMatch(_ match: MatchRecord, rowCode: String, withDate: Bool) -> String {
-        let rowIsA = rowCode == match.teamA
-        let rowIsB = rowCode == match.teamB
-        if !(rowIsA || rowIsB) {
-            return ""
-        }
-
-        let prefix = withDate ? "[\(shortDate(match.timestamp))] " : ""
-        if match.absence != .none {
-            let winnerCode = match.winner == .a ? match.teamA : match.teamB
-            return "\(prefix)缺席判定｜\(winnerCode)胜"
-        }
-
-        let rowWins = rowIsA ? match.winsA : match.winsB
-        let colWins = rowIsA ? match.winsB : match.winsA
-        let setText = match.sets
-            .map { rowIsA ? "\($0.a):\($0.b)" : "\($0.b):\($0.a)" }
-            .joined(separator: ",")
-        return "\(prefix)\(rowWins):\(colWins)｜\(setText)"
-    }
+struct ReportColumn: Hashable {
+    var id: String
+    var code: String
+    var round: Int
+    var label: String
 }
 
 struct Notice: Identifiable {
@@ -415,7 +443,7 @@ final class ScoreboardStore: ObservableObject {
     private var pendingStatusClearWorkItem: DispatchWorkItem?
 
     init() {
-        restore()
+        Task { await restore() }
     }
 
     var evaluation: MatchEvaluation {
@@ -545,7 +573,7 @@ final class ScoreboardStore: ObservableObject {
             do {
                 let html = ScoreboardReportExporter.buildHTML(report: report)
                 let data = try ScoreboardReportExporter.makePDFData(from: html)
-                let fileName = "循环赛总表-\(sanitizeFileName(report.viewer.code, fallback: "report"))-\(fileTimestamp(Date())).pdf"
+                let fileName = "2024级羽毛球团体循环赛表格.pdf"
                 shareSheetItem = try ShareFileFactory.writeTemporaryFile(data: data, fileName: fileName)
                 setStatus("已生成总表 PDF。", kind: .success, autoDismissAfter: 3)
             } catch {
@@ -586,20 +614,27 @@ final class ScoreboardStore: ObservableObject {
 
     private func apply(state: PersistedState) {
         isRestoring = true
-        current = state.current
-        history = state.history
+        current = migrateCurrentInput(state.current)
+        history = state.history.map(migrateRecord)
         isRestoring = false
         persistImmediatelyIfNeeded()
     }
 
-    private func restore() {
-        guard let data = UserDefaults.standard.data(forKey: storageKey) else {
+    private func restore() async {
+        let storageKey = storageKey
+        let state = await Task.detached(priority: .userInitiated) {
+            guard let data = UserDefaults.standard.data(forKey: storageKey) else {
+                return Optional<PersistedState>.none
+            }
+
+            return try? JSONDecoder.compatible.decode(PersistedState.self, from: data)
+        }.value
+
+        guard let state else {
             return
         }
 
-        if let state = try? JSONDecoder.compatible.decode(PersistedState.self, from: data) {
-            apply(state: state)
-        }
+        apply(state: state)
     }
 
     private func schedulePersistIfNeeded() {
@@ -639,6 +674,39 @@ final class ScoreboardStore: ObservableObject {
         pendingStatusClearWorkItem = workItem
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: workItem)
     }
+}
+
+private func migrateViewerCode(_ code: String) -> String {
+    code == legacyViewerCode ? defaultViewerCode : code
+}
+
+private func migrateCurrentInput(_ current: CurrentMatchInput) -> CurrentMatchInput {
+    var migrated = current
+    migrated.viewerCode = migrateViewerCode(migrated.viewerCode)
+    return migrated
+}
+
+private func migrateRecord(_ record: MatchRecord) -> MatchRecord {
+    MatchRecord(
+        id: record.id,
+        timestamp: record.timestamp,
+        teamA: migrateViewerCode(record.teamA),
+        teamB: record.teamB,
+        memberA: PlayerSnapshot(
+            name: record.memberA.name,
+            studentId: record.memberA.studentId,
+            code: migrateViewerCode(record.memberA.code)
+        ),
+        memberB: record.memberB,
+        absence: record.absence,
+        pointTarget: record.pointTarget,
+        sets: record.sets,
+        winsA: record.winsA,
+        winsB: record.winsB,
+        winner: record.winner,
+        pointsA: record.pointsA,
+        pointsB: record.pointsB
+    )
 }
 
 enum ScoreboardEngine {
@@ -747,30 +815,85 @@ enum ScoreboardEngine {
             return .failure(ReportGenerationError(message: "代码 \(selfCode) 暂无比赛记录。"))
         }
 
-        var opponentCodes: [String] = []
-        var seen = Set<String>()
-        var totalPoints = 0
-        for match in involved {
-            let opponent = match.teamA == selfCode ? match.teamB : match.teamA
-            if !seen.contains(opponent) {
-                seen.insert(opponent)
-                opponentCodes.append(opponent)
-            }
-            totalPoints += match.teamA == selfCode ? match.pointsA : match.pointsB
-        }
-
         let viewer = resolveViewerProfile(current: current, selfCode: selfCode, matches: involved)
+        let orderedCodes = buildOrderedCodes(selfCode: selfCode, matches: involved)
+        let columns = buildColumns(for: involved, selfCode: selfCode)
+        let totalPoints = involved.reduce(0) { partial, match in
+            partial + (match.teamA == selfCode ? match.pointsA : match.pointsB)
+        }
         return .success(
             ReportData(
                 title: "2024级羽毛球团体循环赛表格",
                 viewer: viewer,
-                codes: [selfCode] + opponentCodes,
+                codes: orderedCodes,
+                columns: columns,
                 matches: involved,
                 totalPoints: totalPoints,
                 matchesCount: involved.count,
-                opponentsCount: opponentCodes.count
+                opponentsCount: max(0, orderedCodes.count - 1)
             )
         )
+    }
+
+    private static func buildOrderedCodes(selfCode: String, matches: [MatchRecord]) -> [String] {
+        var orderedCodes = [selfCode]
+        var seen = Set<String>([selfCode])
+
+        let orderedMatches = matches.sorted {
+            if $0.timestamp == $1.timestamp { return $0.id < $1.id }
+            return $0.timestamp < $1.timestamp
+        }
+
+        for match in orderedMatches {
+            let opponent = match.teamA == selfCode ? match.teamB : match.teamA
+            if !seen.contains(opponent) {
+                seen.insert(opponent)
+                orderedCodes.append(opponent)
+            }
+        }
+
+        return orderedCodes
+    }
+
+    private static func buildColumns(for matches: [MatchRecord], selfCode: String) -> [ReportColumn] {
+        let orderedMatches = matches.sorted {
+            if $0.timestamp == $1.timestamp { return $0.id < $1.id }
+            return $0.timestamp < $1.timestamp
+        }
+
+        var orderedCodes = [selfCode]
+        var seen = Set<String>([selfCode])
+        var pairTotalsByOpponent: [String: Int] = [:]
+
+        for match in orderedMatches {
+            let opponent = match.teamA == selfCode ? match.teamB : match.teamA
+            pairTotalsByOpponent[opponent, default: 0] += 1
+            if !seen.contains(opponent) {
+                seen.insert(opponent)
+                orderedCodes.append(opponent)
+            }
+        }
+
+        let maxRoundCount = max(1, pairTotalsByOpponent.values.max() ?? 1)
+
+        return orderedCodes.flatMap { code -> [ReportColumn] in
+            let roundCount: Int
+            if code == selfCode {
+                roundCount = maxRoundCount
+            } else {
+                roundCount = max(1, pairTotalsByOpponent[code] ?? 1)
+            }
+
+            return (1...roundCount).map { round in
+                let needsRoundLabel = roundCount > 1
+                return ReportColumn(
+                    id: "\(code)-R\(round)",
+                    code: code,
+                    round: round,
+                    label: needsRoundLabel ? "\(code) (R\(round))" : code
+                )
+            }
+        }
     }
 
     private static func appendLeaderboard(map: inout [String: LeaderboardEntry], team: String, points: Int) {
@@ -809,21 +932,31 @@ enum ScoreboardEngine {
 
 enum ScoreboardReportExporter {
     static func buildHTML(report: ReportData) -> String {
-        let headerCodes = report.codes.map { "<th class='code-head'>\(escapeHTML($0))</th>" }.joined()
-        let totalColumns = 1 + report.codes.count + 4
+        let orderedCodes = report.codes
+        let layout = layoutMetrics(columnCount: report.columns.count, rowCount: orderedCodes.count)
+        let columnGroup = """
+              <colgroup>
+                <col class="row-code-col">
+                \(String(repeating: "<col class=\"match-col\">\n                ", count: report.columns.count))\(String(repeating: "<col class=\"summary-col\">\n                ", count: 4))
+              </colgroup>
+        """
+        let headerCodes = report.columns.map { "<th class='code-head'>\(escapeHTML($0.label))</th>" }.joined()
+        let totalColumns = 1 + report.columns.count + 4
         let spans = splitIntoThree(totalColumns)
-
-        let rows = report.codes.enumerated().map { index, rowCode in
-            let cells = report.codes.map { colCode -> String in
-                if rowCode == colCode {
+        let rows = orderedCodes.enumerated().map { index, rowCode in
+            let cells = report.columns.map { column -> String in
+                if rowCode == column.code {
                     return "<td class='matrix-cell center'>—</td>"
                 }
-                return "<td class='matrix-cell'>\(escapeHTML(report.matrixCellText(rowCode: rowCode, colCode: colCode)).replacingOccurrences(of: "\n", with: "<br>"))</td>"
+                guard let match = report.matchForCell(rowCode: rowCode, column: column) else {
+                    return "<td class='matrix-cell'></td>"
+                }
+                return "<td class='matrix-cell'>\(report.cellHTML(rowCode: rowCode, match: match))</td>"
             }.joined()
 
             if index == 0 {
                 return """
-                <tr>
+                <tr class="data-row">
                   <td class='row-code'>\(escapeHTML(rowCode))</td>
                   \(cells)
                   <td class='total-cell center'>\(report.totalPoints)</td>
@@ -835,7 +968,7 @@ enum ScoreboardReportExporter {
             }
 
             return """
-            <tr>
+            <tr class="data-row">
               <td class='row-code'>\(escapeHTML(rowCode))</td>
               \(cells)
               <td class='slash'></td>
@@ -854,26 +987,59 @@ enum ScoreboardReportExporter {
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
           <title>\(escapeHTML(report.title))</title>
           <style>
+            :root {
+              --row-code-width: \(cssNumber(layout.rowCodeWidthMM))mm;
+              --cell-width: \(cssNumber(layout.cellWidthMM))mm;
+              --title-height: \(cssNumber(layout.titleHeightMM))mm;
+              --meta-height: \(cssNumber(layout.metaHeightMM))mm;
+              --header-height: \(cssNumber(layout.headerHeightMM))mm;
+              --body-row-height: \(cssNumber(layout.bodyRowHeightMM))mm;
+              --base-font-size: \(cssNumber(layout.baseFontPX))px;
+              --title-font-size: \(cssNumber(layout.titleFontPX))px;
+              --meta-font-size: \(cssNumber(layout.metaFontPX))px;
+              --header-font-size: \(cssNumber(layout.headerFontPX))px;
+              --main-score-size: \(cssNumber(layout.mainScoreFontPX))px;
+              --sub-score-size: \(cssNumber(layout.subScoreFontPX))px;
+              --cell-padding-y: \(cssNumber(layout.cellPaddingYPX))px;
+              --cell-padding-x: \(cssNumber(layout.cellPaddingXPX))px;
+              --match-gap: \(cssNumber(layout.matchGapPX))px;
+            }
             * { box-sizing: border-box; }
-            body {
+            html {
+              width: 297mm;
+              height: 210mm;
               margin: 0;
-              padding: 12px;
+              overflow: hidden;
+            }
+            body {
+              width: 297mm;
+              height: 210mm;
+              margin: 0;
+              padding: 3mm;
               font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
               background: #ffffff;
               color: #1d1d1d;
+              overflow: hidden;
+            }
+            body, .report-shell {
+              width: 100%;
+              height: 100%;
             }
             .report-shell {
-              width: 100%;
-              min-width: 980px;
-              overflow: auto;
+              overflow: hidden;
               background: #ffffff;
             }
             .report-table {
               width: 100%;
+              height: 100%;
               border-collapse: collapse;
               table-layout: fixed;
               background: #ffffff;
+              page-break-inside: avoid;
             }
+            .row-code-col { width: var(--row-code-width); }
+            .match-col,
+            .summary-col { width: var(--cell-width); }
             .report-table,
             .report-table caption,
             .report-table thead,
@@ -886,10 +1052,11 @@ enum ScoreboardReportExporter {
             .report-table th,
             .report-table td {
               border: 1px solid #111;
-              padding: 6px 8px;
-              text-align: left;
+              padding: var(--cell-padding-y) var(--cell-padding-x);
+              text-align: center;
               vertical-align: middle;
-              font-size: 14px;
+              font-size: var(--base-font-size);
+              line-height: 1.3;
               overflow: hidden;
             }
             .report-table th {
@@ -898,48 +1065,82 @@ enum ScoreboardReportExporter {
             }
             .report-table .title-row th {
               text-align: center;
-              font-size: 22px;
+              height: var(--title-height);
+              font-size: var(--title-font-size);
               background: #ffffff;
             }
             .report-table .meta-row th {
+              height: var(--meta-height);
               background: #ffffff;
-              font-size: 16px;
+              font-size: var(--meta-font-size);
+              padding: var(--cell-padding-y) var(--cell-padding-x);
+              text-align: left;
+            }
+            .report-table .header-row th {
+              height: var(--header-height);
+              font-size: var(--header-font-size);
             }
             .report-table .code-head {
               text-align: center;
+              white-space: normal;
             }
             .report-table .row-code {
               font-weight: 700;
               text-align: center;
               background: #f7fbf5;
             }
+            .report-table .data-row {
+              height: var(--body-row-height);
+            }
             .report-table .matrix-cell {
-              min-height: 44px;
-              white-space: pre-line;
-              font-size: 13px;
-              line-height: 1.35;
+              height: var(--body-row-height);
+              white-space: normal;
+              font-size: var(--sub-score-size);
+              line-height: 1.3;
               word-break: break-word;
               overflow-wrap: anywhere;
               line-break: anywhere;
+              text-align: center;
+              vertical-align: middle;
+              padding: var(--cell-padding-y) var(--cell-padding-x);
+            }
+            .report-table .match-block {
+              display: flex;
+              height: 100%;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              gap: var(--match-gap);
+            }
+            .report-table .match-block .main-score {
+              font-size: var(--main-score-size);
+              font-weight: 800;
+              line-height: 1.15;
+            }
+            .report-table .match-block .sub-score {
+              font-size: var(--sub-score-size);
+              line-height: 1.2;
             }
             .report-table .total-cell {
               font-weight: 700;
               text-align: center;
             }
             .report-table .editable {
-              min-height: 32px;
+              height: var(--body-row-height);
               background: #ffffff;
             }
             .report-table .slash {
-              background-image: linear-gradient(to top right, transparent 49%, #1e1e1e 50%, transparent 51%);
+              height: var(--body-row-height);
+              background-image: linear-gradient(to top right, transparent 48.8%, #9b9b9b 49.4%, #9b9b9b 50.6%, transparent 51.2%);
             }
             .report-table .center { text-align: center; }
-            @page { size: A4 landscape; margin: 8mm; }
+            @page { size: A4 landscape; margin: 0; }
           </style>
         </head>
         <body>
           <div class="report-shell">
             <table class="report-table">
+              \(columnGroup)
               <tbody>
                 <tr class="title-row"><th colspan="\(totalColumns)">\(escapeHTML(report.title))</th></tr>
                 <tr class="meta-row">
@@ -947,7 +1148,7 @@ enum ScoreboardReportExporter {
                   <th colspan="\(spans.1)">学号：\(escapeHTML(report.viewer.studentId))</th>
                   <th colspan="\(spans.2)">代码：\(escapeHTML(report.viewer.code))</th>
                 </tr>
-                <tr>
+                <tr class="header-row">
                   <th class="center"></th>
                   \(headerCodes)
                   <th class="center">总分</th>
@@ -964,13 +1165,86 @@ enum ScoreboardReportExporter {
         """
     }
 
+    private struct ReportLayoutMetrics {
+        var rowCodeWidthMM: CGFloat
+        var cellWidthMM: CGFloat
+        var titleHeightMM: CGFloat
+        var metaHeightMM: CGFloat
+        var headerHeightMM: CGFloat
+        var bodyRowHeightMM: CGFloat
+        var baseFontPX: CGFloat
+        var titleFontPX: CGFloat
+        var metaFontPX: CGFloat
+        var headerFontPX: CGFloat
+        var mainScoreFontPX: CGFloat
+        var subScoreFontPX: CGFloat
+        var cellPaddingYPX: CGFloat
+        var cellPaddingXPX: CGFloat
+        var matchGapPX: CGFloat
+    }
+
+    private static func layoutMetrics(columnCount: Int, rowCount: Int) -> ReportLayoutMetrics {
+        let safeColumnCount = max(1, columnCount)
+        let safeRowCount = max(1, rowCount)
+        let availableWidthMM: CGFloat = 297 - 6
+        let availableHeightMM: CGFloat = 210 - 6
+        let flexibleColumnCount = CGFloat(safeColumnCount + 4)
+
+        let horizontalPressure = max(0, (CGFloat(safeColumnCount + 4) - 11) / 14)
+        let verticalPressure = max(0, (CGFloat(safeRowCount) - 5) / 10)
+        let compactness = min(1, max(horizontalPressure, verticalPressure))
+
+        let rowCodeWidthMM = clamp(availableWidthMM * 0.08, min: 14, max: 24)
+        let cellWidthMM = max(3.5, (availableWidthMM - rowCodeWidthMM) / flexibleColumnCount)
+        let titleHeightMM = interpolate(from: 13, to: 8.5, progress: compactness)
+        let metaHeightMM = interpolate(from: 12, to: 7.5, progress: compactness)
+        let headerHeightMM = interpolate(from: 11, to: 7, progress: compactness)
+        let bodyRowHeightMM = max(2.5, (availableHeightMM - titleHeightMM - metaHeightMM - headerHeightMM) / CGFloat(safeRowCount))
+
+        let widthFactor = cellWidthMM / 24
+        let heightFactor = bodyRowHeightMM / 33.5
+        let fontFactor = clamp(min(widthFactor, heightFactor), min: 0.32, max: 1)
+        let relaxedFactor = clamp(fontFactor, min: 0.68, max: 1)
+
+        return ReportLayoutMetrics(
+            rowCodeWidthMM: rowCodeWidthMM,
+            cellWidthMM: cellWidthMM,
+            titleHeightMM: titleHeightMM,
+            metaHeightMM: metaHeightMM,
+            headerHeightMM: headerHeightMM,
+            bodyRowHeightMM: bodyRowHeightMM,
+            baseFontPX: 13 * fontFactor,
+            titleFontPX: 18 * relaxedFactor,
+            metaFontPX: 13 * relaxedFactor,
+            headerFontPX: 13 * fontFactor,
+            mainScoreFontPX: 22 * fontFactor,
+            subScoreFontPX: 11 * fontFactor,
+            cellPaddingYPX: 4 * fontFactor,
+            cellPaddingXPX: 6 * fontFactor,
+            matchGapPX: 4 * fontFactor
+        )
+    }
+
+    private static func interpolate(from start: CGFloat, to end: CGFloat, progress: CGFloat) -> CGFloat {
+        start + (end - start) * clamp(progress, min: 0, max: 1)
+    }
+
+    private static func clamp(_ value: CGFloat, min lower: CGFloat, max upper: CGFloat) -> CGFloat {
+        Swift.max(lower, Swift.min(value, upper))
+    }
+
+    private static func cssNumber(_ value: CGFloat) -> String {
+        String(format: "%.3f", value)
+    }
+
     static func makePDFData(from html: String) throws -> Data {
         let formatter = UIMarkupTextPrintFormatter(markupText: html)
+        formatter.perPageContentInsets = .zero
         let renderer = UIPrintPageRenderer()
         renderer.addPrintFormatter(formatter, startingAtPageAt: 0)
 
-        let pageRect = CGRect(x: 0, y: 0, width: 841.8, height: 595.2)
-        let printableRect = pageRect.insetBy(dx: 20, dy: 20)
+        let pageRect = CGRect(x: 0, y: 0, width: 841.89, height: 595.28)
+        let printableRect = pageRect
         renderer.setValue(pageRect, forKey: "paperRect")
         renderer.setValue(printableRect, forKey: "printableRect")
 
