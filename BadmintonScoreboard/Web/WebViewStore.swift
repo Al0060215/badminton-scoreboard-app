@@ -4,6 +4,9 @@ import UIKit
 
 private let defaultViewerCode = "2-4"
 private let legacyViewerCode = "2-1"
+private let maximumBackupFileSize = 2 * 1024 * 1024
+private let maximumImportedHistoryCount = 600
+private let maximumReportMatchCount = 300
 
 enum AbsenceOption: String, Codable, CaseIterable, Identifiable {
     case none
@@ -314,6 +317,37 @@ struct ReportData {
     var totalPoints: Int
     var matchesCount: Int
     var opponentsCount: Int
+    private var matchesByPair: [String: [MatchRecord]]
+
+    init(
+        title: String,
+        viewer: PlayerSnapshot,
+        codes: [String],
+        columns: [ReportColumn],
+        matches: [MatchRecord],
+        totalPoints: Int,
+        matchesCount: Int,
+        opponentsCount: Int
+    ) {
+        self.title = title
+        self.viewer = viewer
+        self.codes = codes
+        self.columns = columns
+        self.matches = matches
+        self.totalPoints = totalPoints
+        self.matchesCount = matchesCount
+        self.opponentsCount = opponentsCount
+        self.matchesByPair = Dictionary(grouping: matches) { match in
+            ReportData.pairKey(match.teamA, match.teamB)
+        }.mapValues { pairMatches in
+            pairMatches.sorted { lhs, rhs in
+                if lhs.timestamp == rhs.timestamp {
+                    return lhs.id < rhs.id
+                }
+                return lhs.timestamp < rhs.timestamp
+            }
+        }
+    }
 
     func cellText(rowCode: String, match: MatchRecord) -> String {
         let rowIsA = rowCode == match.teamA
@@ -367,16 +401,11 @@ struct ReportData {
     }
 
     private func matchesBetween(_ left: String, _ right: String) -> [MatchRecord] {
-        matches
-            .filter {
-                ($0.teamA == left && $0.teamB == right) || ($0.teamA == right && $0.teamB == left)
-            }
-            .sorted { lhs, rhs in
-                if lhs.timestamp == rhs.timestamp {
-                    return lhs.id < rhs.id
-                }
-                return lhs.timestamp < rhs.timestamp
-            }
+        matchesByPair[Self.pairKey(left, right)] ?? []
+    }
+
+    private static func pairKey(_ left: String, _ right: String) -> String {
+        [left, right].sorted().joined(separator: "\u{1F}")
     }
 }
 
@@ -403,6 +432,12 @@ struct StatusMessage {
     var kind: StatusKind = .info
 }
 
+struct ScoreboardSummary {
+    var leaderboard: [LeaderboardEntry] = []
+    var uniqueOpponentsCount: Int = 0
+    var totalPoints: Int = 0
+}
+
 struct ReportGenerationError: LocalizedError {
     let message: String
 
@@ -425,16 +460,23 @@ private struct BackupEnvelope: Codable {
 @MainActor
 final class ScoreboardStore: ObservableObject {
     @Published var current = CurrentMatchInput() {
-        didSet { schedulePersistIfNeeded() }
+        didSet {
+            rebuildSummary()
+            schedulePersistIfNeeded()
+        }
     }
     @Published var history: [MatchRecord] = [] {
-        didSet { schedulePersistIfNeeded() }
+        didSet {
+            rebuildSummary()
+            schedulePersistIfNeeded()
+        }
     }
     @Published var notice: Notice?
     @Published var shareSheetItem: ShareSheetItem?
     @Published var isImportingBackup = false
     @Published var isShowingClearHistoryConfirmation = false
     @Published var statusMessage = StatusMessage()
+    @Published private var summary = ScoreboardSummary()
 
     private let storageKey = "badminton-integrated-scoreboard-v1"
     private let persistDebounceInterval: TimeInterval = 0.28
@@ -451,7 +493,7 @@ final class ScoreboardStore: ObservableObject {
     }
 
     var leaderboard: [LeaderboardEntry] {
-        ScoreboardEngine.leaderboard(from: history)
+        summary.leaderboard
     }
 
     var recordedMatchesCount: Int {
@@ -459,19 +501,11 @@ final class ScoreboardStore: ObservableObject {
     }
 
     var uniqueOpponentsCount: Int {
-        Set(history.flatMap { [$0.teamA, $0.teamB] }.filter { $0 != current.sanitizedViewerCode }).count
+        summary.uniqueOpponentsCount
     }
 
     var totalPoints: Int {
-        history.reduce(0) { partialResult, record in
-            if record.teamA == current.sanitizedViewerCode {
-                return partialResult + record.pointsA
-            }
-            if record.teamB == current.sanitizedViewerCode {
-                return partialResult + record.pointsB
-            }
-            return partialResult
-        }
+        summary.totalPoints
     }
 
     func settleCurrent() {
@@ -585,7 +619,11 @@ final class ScoreboardStore: ObservableObject {
     }
 
     func makeReport() -> Result<ReportData, ReportGenerationError> {
-        ScoreboardEngine.makeReport(current: current, history: history)
+        guard history.count <= maximumReportMatchCount else {
+            return .failure(ReportGenerationError(message: "历史记录超过 \(maximumReportMatchCount) 场，请先精简记录后再导出 PDF。"))
+        }
+
+        return ScoreboardEngine.makeReport(current: current, history: history)
     }
 
     private func importBackup(from url: URL) {
@@ -597,6 +635,12 @@ final class ScoreboardStore: ObservableObject {
         }
 
         do {
+            let fileSize = try backupFileSize(for: url)
+            guard fileSize <= maximumBackupFileSize else {
+                notice = Notice(title: "导入失败", message: "备份文件不能超过 \(formatByteCount(maximumBackupFileSize))。")
+                return
+            }
+
             let data = try Data(contentsOf: url)
             if let envelope = try? JSONDecoder.compatible.decode(BackupEnvelope.self, from: data) {
                 apply(state: envelope.data)
@@ -613,11 +657,20 @@ final class ScoreboardStore: ObservableObject {
     }
 
     private func apply(state: PersistedState) {
+        guard state.history.count <= maximumImportedHistoryCount else {
+            notice = Notice(title: "导入失败", message: "备份中最多支持 \(maximumImportedHistoryCount) 条历史记录。")
+            return
+        }
+
         isRestoring = true
         current = migrateCurrentInput(state.current)
         history = state.history.map(migrateRecord)
         isRestoring = false
         persistImmediatelyIfNeeded()
+    }
+
+    private func rebuildSummary() {
+        summary = ScoreboardEngine.summary(from: history, viewerCode: current.sanitizedViewerCode)
     }
 
     private func restore() async {
@@ -795,6 +848,33 @@ enum ScoreboardEngine {
                 if $0.matches != $1.matches { return $0.matches > $1.matches }
                 return $0.team.localizedCompare($1.team) == .orderedAscending
             }
+    }
+
+    static func summary(from history: [MatchRecord], viewerCode: String) -> ScoreboardSummary {
+        let sanitizedViewerCode = sanitizeTeamCode(viewerCode, fallback: defaultViewerCode)
+        var totalPoints = 0
+        var opponents = Set<String>()
+
+        for record in history {
+            if record.teamA == sanitizedViewerCode {
+                totalPoints += record.pointsA
+                opponents.insert(record.teamB)
+            } else if record.teamB == sanitizedViewerCode {
+                totalPoints += record.pointsB
+                opponents.insert(record.teamA)
+            } else {
+                opponents.insert(record.teamA)
+                opponents.insert(record.teamB)
+            }
+        }
+
+        opponents.remove(sanitizedViewerCode)
+
+        return ScoreboardSummary(
+            leaderboard: leaderboard(from: history),
+            uniqueOpponentsCount: opponents.count,
+            totalPoints: totalPoints
+        )
     }
 
     static func makeReport(current: CurrentMatchInput, history: [MatchRecord]) -> Result<ReportData, ReportGenerationError> {
@@ -1391,6 +1471,20 @@ private func sanitizeFileName(_ value: String, fallback: String) -> String {
     let invalid = CharacterSet(charactersIn: "\\/:*?\"<>|")
     let cleaned = raw.components(separatedBy: invalid).joined(separator: "_")
     return String(cleaned.prefix(40))
+}
+
+private func backupFileSize(for url: URL) throws -> Int {
+    let values = try url.resourceValues(forKeys: [.fileSizeKey])
+    if let fileSize = values.fileSize {
+        return fileSize
+    }
+
+    let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+    return Int(attributes[.size] as? UInt64 ?? 0)
+}
+
+private func formatByteCount(_ bytes: Int) -> String {
+    ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
 }
 
 private func fileTimestamp(_ date: Date) -> String {

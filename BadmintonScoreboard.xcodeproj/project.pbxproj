@@ -12,6 +12,7 @@
 		A00100010000000000000003 /* WebViewStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00200010000000000000003 /* WebViewStore.swift */; };
 		A00100010000000000000004 /* ScoreboardWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00200010000000000000004 /* ScoreboardWebView.swift */; };
 		A00100010000000000000006 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A00200010000000000000008 /* Assets.xcassets */; };
+		A00100010000000000000009 /* ShareSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00200010000000000000009 /* ShareSheet.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -22,6 +23,7 @@
 		A00200010000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A00200010000000000000007 /* BadmintonScoreboard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BadmintonScoreboard.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A00200010000000000000008 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A00200010000000000000009 /* ShareSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareSheet.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -67,6 +69,7 @@
 			children = (
 				A00200010000000000000001 /* BadmintonScoreboardApp.swift */,
 				A00200010000000000000002 /* ContentView.swift */,
+				A00200010000000000000009 /* ShareSheet.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -166,6 +169,7 @@
 			files = (
 				A00100010000000000000001 /* BadmintonScoreboardApp.swift in Sources */,
 				A00100010000000000000002 /* ContentView.swift in Sources */,
+				A00100010000000000000009 /* ShareSheet.swift in Sources */,
 				A00100010000000000000003 /* WebViewStore.swift in Sources */,
 				A00100010000000000000004 /* ScoreboardWebView.swift in Sources */,
 			);

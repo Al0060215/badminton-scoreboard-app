@@ -11,7 +11,7 @@ struct ContentView: View {
         .toolbar(.hidden, for: .navigationBar)
         .fileImporter(
             isPresented: $store.isImportingBackup,
-            allowedContentTypes: [.json, .plainText, .data],
+            allowedContentTypes: [.json],
             allowsMultipleSelection: false,
             onCompletion: store.handleImport
         )
